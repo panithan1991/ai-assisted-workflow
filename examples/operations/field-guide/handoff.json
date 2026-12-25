@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "kind": "handoff",
+  "fictional_example": true,
+  "task_id": "willow-loop",
+  "course_id": "DEMO404",
+  "task_sha256": "015d4032c5868c5afb719988893c018064161355a23afc8d846e42ef28a38a1a",
+  "events_sha256": "b0c1cdc5088be1cf6a44acc4416eef4871947e7262a719f13c4613a580566f46",
+  "last_check": "The second draft covers all three details in the amended brief."
+}

@@ -81,3 +81,19 @@ These architectural decision records explain the Blueprint's choices. They descr
 **Reason:** Concepts and lessons can be reused across work, study, and personal interests while each source project retains ownership of current requirements and status.
 
 **Trade-off:** Shared notes need one coordinated writer or a single agreed claim registry. Existing indexes and source paths must be preserved. The [shared knowledge guide](shared-knowledge.md) documents the pattern; no file-locking or synchronization service is bundled.
+
+## ADR-011: Bind the receipt to one submission
+
+**Decision.** Capture a fingerprint of the task, requirements and selected files at submission. Recheck it when validating a submitted or archived record.
+
+**Reason.** After a revision, a fresh review can coexist with an old receipt. The receipt still describes the earlier edition.
+
+**Trade-off.** Older records require manual confirmation against their original files. Retain unresolved records as history and avoid automatic backfills.
+
+## ADR-012: Derive the queue from current records
+
+**Decision.** Keep a list of task references and compute the queue on demand. Link handoffs to the records consulted.
+
+**Reason.** A separate editable dashboard would create competing answers about what to work on next.
+
+**Trade-off.** Stale entries need rechecking. The reader can still display independent, valid tasks.

@@ -1,6 +1,7 @@
 """Reference checks for the architecture examples. Python 3.10+, stdlib only."""
 from __future__ import annotations
 import copy
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -148,6 +149,30 @@ def requirements_sha256(requirements: dict) -> str:
                          separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
+
+def submission_snapshot_sha256(doc: dict) -> str:
+    """Identify exactly what a user confirmed. Call at confirmation, never on load."""
+    files = sorted((entry["path"], entry["sha256"]) for entry in doc["artifacts"])
+    return requirements_sha256({
+        "task_id": doc["id"],
+        "course_id": doc["course_id"],
+        "requirements_revision": doc["requirements_revision"],
+        "requirements_sha256": requirements_sha256(doc["current_requirements"]),
+        "artifact_revision": doc["artifact_revision"],
+        "artifacts": [{"path": path, "sha256": digest} for path, digest in files],
+    })
+
+
+def valid_submission_time(value) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        # Accept ISO UTC on Python 3.10 as well as newer interpreters.
+        stamp = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+        return stamp.utcoffset() is not None
+    except (ValueError, OverflowError):
+        return False
+
 def validate_assignment(doc: dict, project_root: Path | None = None) -> list[str]:
     if not isinstance(doc, dict):
         return ["Assignment must be an object"]
@@ -185,6 +210,7 @@ def validate_assignment(doc: dict, project_root: Path | None = None) -> list[str
         errors.append("Unknown workflow state")
         return errors
     if state in READY_STATES:
+        selected_paths = set()
         if not doc["artifacts"]:
             errors.append("A ready assignment requires an artifact")
         verification = doc["verification"]
@@ -221,6 +247,9 @@ def validate_assignment(doc: dict, project_root: Path | None = None) -> list[str
             if project_root is not None:
                 try:
                     file = resolve_under(project_root, artifact.get("path", ""))
+                    if file in selected_paths:
+                        errors.append("Duplicate selected artifact")
+                    selected_paths.add(file)
                     if not file.is_file():
                         errors.append("Artifact file is missing")
                     elif checksum != sha256(file):
@@ -255,10 +284,14 @@ def validate_assignment(doc: dict, project_root: Path | None = None) -> list[str
         submission = doc["submission"]
         if not isinstance(submission, dict):
             errors.append("Submission evidence is required")
-        elif (submission.get("confirmed_by_user") is not True
-              or not submission.get("submitted_at")
-              or not submission.get("evidence")):
-            errors.append("Submission needs user confirmation, time, and evidence")
+        else:
+            if (submission.get("confirmed_by_user") is not True
+                    or not valid_submission_time(submission.get("submitted_at"))
+                    or not isinstance(submission.get("evidence"), str)
+                    or not submission["evidence"].strip()):
+                errors.append("Submission needs user confirmation, time with offset, and evidence")
+            if not errors and submission.get("snapshot_sha256") != submission_snapshot_sha256(doc):
+                errors.append("Submission evidence does not match the current task and files")
     return errors
 
 def transition_errors(doc: dict, target: str,
@@ -373,6 +406,29 @@ def check_markdown_links(root: Path, paths: list[Path]) -> list[str]:
     return errors
 
 
+
+def privacy_markers(text: str) -> list[str]:
+    """Report categories only. Call on public candidates, never an entire home folder."""
+    patterns = {
+        "personal email": r"(?i)\b[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}\b",
+        "local home path": r"(?i)(?:[A-Z]:[/\\]+Users[/\\]+|/(?:Users|home)/)[^/\s\\]+",
+        "private sharing link": r"(?i)https?://(?:drive\.google\.com/|docs\.google\.com/(?:document|spreadsheets|presentation|forms)/d/|1drv\.ms/|[\w.-]+\.sharepoint\.com/)",
+        "credentialed URL": r"(?i)\b[a-z][a-z0-9+.-]*://[^/\s]+:[^/@\s]+@",
+    }
+    decoded = unquote(text)
+    return [label for label, regex in patterns.items() if re.search(regex, decoded)]
+
+
+def check_public_inventory(root: Path, files: list[Path]) -> list[str]:
+    """Keep the reviewed package boundary explicit and independent of .gitignore."""
+    actual = {p.relative_to(root).as_posix() for p in files}
+    if "public-files.txt" not in actual:
+        return ["Missing public-files.txt"]
+    names = (root / "public-files.txt").read_text(encoding="utf-8").splitlines()
+    if names != sorted(actual):
+        return ["Public file inventory differs from the package. Review additions and removals."]
+    return []
+
 def public_package_files(root: Path) -> tuple[list[Path], list[str]]:
     """Check this text-only template package without reading private directories."""
     paths, errors = [], []
@@ -406,7 +462,7 @@ def public_package_files(root: Path) -> tuple[list[Path], list[str]]:
                     or lowered in {"secrets.toml", "credentials.json", "desktop.ini", ".ds_store"}):
                 errors.append(f"{relative}: private configuration cannot be published")
                 continue
-            if path.suffix.lower() not in extensions and name not in {"LICENSE", ".gitignore", ".env.example"}:
+            if path.suffix.lower() not in extensions and name not in {"LICENSE", ".gitignore", ".gitattributes", ".env.example"}:
                 errors.append(f"{relative}: unexpected file type in this text-only blueprint")
                 continue
             if path.stat().st_size > 1024 * 1024:
@@ -421,6 +477,8 @@ def public_package_files(root: Path) -> tuple[list[Path], list[str]]:
                 errors.append(f"{relative}: private-key material detected")
             if re.search(r"\b(?:sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{24,}|github_pat_[A-Za-z0-9_]{30,})", text):
                 errors.append(f"{relative}: possible access token detected")
+            for label in privacy_markers(relative.as_posix() + "\n" + text):
+                errors.append(f"Review public package for {label}")
             paths.append(path)
     return paths, errors
 
@@ -428,11 +486,14 @@ def check_repository(root: Path = ROOT) -> list[str]:
     public_files, errors = public_package_files(root)
     if errors:
         return errors
+    errors.extend(check_public_inventory(root, public_files))
     examples = root / "examples"
     for path in examples.rglob("*.json"):
         doc = read_json(path)
         if doc.get("schema_version") != "1.0" or not doc.get("kind"):
             errors.append(f"{path.relative_to(root)}: invalid contract header")
+        if doc.get("fictional_example") is not True:
+            errors.append(f"{path.relative_to(root)}: public examples must be explicitly fictional")
         if doc.get("kind") == "feedback_record":
             errors.extend(f"{path.relative_to(root)}: {error}" for error in validate_feedback_record(doc))
     registry = read_json(examples / "workspace.json")

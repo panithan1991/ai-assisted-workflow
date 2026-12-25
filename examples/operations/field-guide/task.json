@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "kind": "assignment",
+  "fictional_example": true,
+  "course_id": "DEMO404",
+  "id": "willow-loop",
+  "status": "ready_to_submit",
+  "due_on": "2025-03-14",
+  "requirements_revision": 2,
+  "artifact_revision": 2,
+  "current_requirements": {
+    "audience": "first-time walkers",
+    "format": "one paragraph",
+    "include": [
+      "east gate",
+      "two kilometres",
+      "turn back if the crossing is closed"
+    ],
+    "map": false
+  },
+  "sources": [
+    {
+      "type": "local",
+      "path": "brief.md",
+      "sha256": "56ac2c6069da361db418972f5fe8330966e4bbc94878f294679f555fe062a66c"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "guide.md",
+      "sha256": "754823496b5a013652cefda9bcb9eb9d2b57dcfeb2b88047ed467feeb8d0a151",
+      "revision": 2
+    }
+  ],
+  "verification": {
+    "evidence": [
+      "review.json"
+    ],
+    "requirements_revision": 2,
+    "artifact_revision": 2,
+    "requirements_sha256": "420d47c5bdc3d44429c511fdf125c39c6b710df23c48917fd45756b777aab9d0",
+    "passed": true
+  },
+  "submission": null,
+  "next_actions": [
+    "Ask the editor to confirm the release channel."
+  ]
+}

@@ -1,5 +1,6 @@
 {
   "schema_version": "1.0",
+  "fictional_example": true,
   "kind": "environment_registry",
   "environments": [
     {
@@ -11,7 +12,7 @@
       "evidence": null
     },
     {
-      "id": "dads6003-pytorch",
+      "id": "demo202-pytorch",
       "type": "local_python",
       "interpreter": "<set-in-private-local-configuration>",
       "verified": false,

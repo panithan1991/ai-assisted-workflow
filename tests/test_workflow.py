@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("checker", ROOT / "tools/check_blueprint.py")
 checker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checker)
-EXAMPLE = ROOT / "examples/courses/DADS6003/Assignments/NN_homework/assignment-context.json"
+EXAMPLE = ROOT / "examples/courses/DEMO202/Assignments/NN_homework/assignment-context.json"
 
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
@@ -171,9 +171,71 @@ class WorkflowTests(unittest.TestCase):
     def test_submission_with_user_confirmation_and_evidence(self):
         doc = self.ready_document()
         doc["submission"] = {"confirmed_by_user": True,
+                             "snapshot_sha256": checker.submission_snapshot_sha256(doc),
                              "submitted_at": "2026-11-14T10:00:00+07:00",
                              "evidence": "https://example.org/submission/receipt"}
         self.assertEqual(checker.transition_errors(doc, "submitted", self.root), [])
+
+    def confirmed(self):
+        doc = self.ready_document()
+        doc["submission"] = {"confirmed_by_user": True, "submitted_at": "2025-01-01T12:00:00Z",
+                             "evidence": "Fictional receipt for version one",
+                             "snapshot_sha256": checker.submission_snapshot_sha256(doc)}
+        return doc
+
+    def test_reopened_work_rejects_receipt_even_after_new_verification(self):
+        doc = self.confirmed()
+        self.assertEqual(checker.transition_errors(doc, "submitted", self.root), [])
+        doc["status"] = "submitted"
+        self.assertEqual(checker.transition_errors(doc, "in_progress", self.root), [])
+        self.artifact.write_bytes(b"new content")
+        self.doc["artifact_revision"] += 1
+        self.doc["requirements_revision"] += 1
+        self.doc["current_requirements"]["language"] = "fr"
+        newer = self.ready_document()
+        self.assertEqual(checker.validate_assignment(newer, self.root), [])
+        newer["submission"] = doc["submission"]
+        for status in ("submitted", "archived"):
+            newer["status"] = status
+            self.assertIn("Submission evidence does not match the current task and files",
+                          checker.validate_assignment(newer, self.root))
+
+    def test_receipt_bound_to_task_path_and_both_revisions(self):
+        doc = self.confirmed()
+        for key in ("id", "course_id", "requirements_revision", "artifact_revision"):
+            changed = copy.deepcopy(doc)
+            changed[key] += 1 if key.endswith("revision") else "-other"
+            self.assertNotEqual(checker.submission_snapshot_sha256(changed),
+                                doc["submission"]["snapshot_sha256"])
+        doc["artifacts"][0]["path"] = "submission/renamed.pdf"
+        self.artifact.rename(self.root / "submission/renamed.pdf")
+        self.assertTrue(checker.transition_errors(doc, "submitted", self.root))
+
+    def test_receipt_covers_the_entire_unordered_file_set(self):
+        doc = self.confirmed()
+        one = checker.submission_snapshot_sha256(doc)
+        doc["artifacts"].append(dict(doc["artifacts"][0], path="second.pdf"))
+        two = checker.submission_snapshot_sha256(doc)
+        self.assertNotEqual(one, two)
+        doc["artifacts"].reverse()
+        self.assertEqual(two, checker.submission_snapshot_sha256(doc))
+
+    def test_legacy_confirmation_cannot_be_silently_promoted(self):
+        doc = self.confirmed()
+        del doc["submission"]["snapshot_sha256"]
+        self.assertTrue(checker.transition_errors(doc, "submitted", self.root))
+
+    def test_invalid_submission_details_are_rejected(self):
+        for key, bad in [("submitted_at", "some time"), ("submitted_at", "2025-01-01T01:00:00"),
+                         ("evidence", []), ("evidence", " "), ("confirmed_by_user", 1)]:
+            doc = self.confirmed()
+            doc["submission"][key] = bad
+            self.assertTrue(checker.transition_errors(doc, "submitted", self.root))
+
+    def test_duplicate_selected_file_is_rejected(self):
+        doc = self.ready_document()
+        doc["artifacts"] *= 2
+        self.assertIn("Duplicate selected artifact", checker.validate_assignment(doc, self.root))
 
     def test_cannot_skip_from_in_progress_to_submitted(self):
         self.assertTrue(checker.transition_errors(self.doc, "submitted", self.root))
@@ -222,7 +284,7 @@ class WorkflowTests(unittest.TestCase):
     def test_project_cannot_use_context_from_another_task(self):
         workspace = ROOT / "examples"
         project = checker.read_json(workspace / "workspace.json")["projects"][0]
-        project["current_context"] = "courses/DADS6003/course-context.json"
+        project["current_context"] = "courses/DEMO202/course-context.json"
         self.assertIn("Project context routing mismatch", checker.validate_project(project, workspace))
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ In an existing workspace, the index can point directly to a record under a priva
 | `submission` | Evidence of an actual submission, or `null` |
 | `next_actions` | Remaining work |
 
-See the [fictional assignment](../examples/courses/DADS6003/Assignments/NN_homework/assignment-context.json) for a working example. Course IDs in examples are illustrative and can be replaced in an adopted workspace.
+See the [fictional assignment](../examples/courses/DEMO202/Assignments/NN_homework/assignment-context.json) for a working example. Course IDs in examples are illustrative and can be replaced in an adopted workspace.
 
 ## Readiness conditions
 
@@ -73,6 +73,29 @@ Each evidence file is a JSON object with these bindings:
 When several artifacts are selected, the evidence listed in `verification.evidence` must cover every file. A text file containing only "passed", or evidence from another assignment, is insufficient.
 
 The checker reads recorded evidence. It cannot prove who performed the review or whether the content was reviewed competently. In the [demo](walkthrough.md), `passed=true` is simulated to demonstrate the contract, not to certify a real deliverable.
+
+### Submission identity
+
+The checker requires a submission object for `submitted` and `archived`. Capture it only when the user confirms what was actually sent. Preserve this record with the submitted version.
+
+| Field | What it records |
+|---|---|
+| `confirmed_by_user` | The boolean `true` after explicit confirmation |
+| `submitted_at` | An ISO 8601 date and time with a UTC offset |
+| `evidence` | A nonempty receipt description or reference kept with the private record |
+| `snapshot_sha256` | The result of `submission_snapshot_sha256(task)` at confirmation time |
+
+The snapshot includes the course and task IDs, both revisions, the hash of current requirements and the sorted file path/hash pairs. Changing the order of files preserves their identity. Renaming, adding or replacing a file changes it. The checker also reads the selected files and their verification evidence.
+
+**Upgrading older records.** Existing submitted records without a snapshot cannot pass this check. Keep them as historical records. Check the original receipt and the exact submitted copies before recording a verified association. Never fill an old receipt with a fingerprint from today's working files. If the association cannot be established, leave it unresolved.
+
+When work reopens, preserve the previous record, start the new working record with `submission: null` and check the revised files again. A new submission needs separate confirmation. This is a consistency check. It cannot authenticate a receipt or prove that a person sent anything.
+
+### Work queue and handoff
+
+The [example index](../examples/operations/queue.json) points at assignment records under the selected root. The optional `due_on` date lives with the task. Each entry has `context` and may pair `handoff` with `events`, relative to the task folder. Both companion records identify the same course and task.
+
+The [reader](../tools/work_queue.py) checks task state, the raw bytes of local sources, and the existence of event evidence files. The handoff uses the same deterministic JSON hash function as requirements for the complete task and event log. This detects changes to the next action as well as changes to requirements. An event cannot promote a task. The reader does not validate the truth of a human note or the contents behind external links.
 
 ## Project registry
 

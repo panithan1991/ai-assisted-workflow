@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "kind": "work_queue",
+  "fictional_example": true,
+  "as_of": "2025-03-14",
+  "items": [
+    {
+      "context": "operations/field-guide/task.json",
+      "events": "events.json",
+      "handoff": "handoff.json"
+    },
+    {
+      "context": "courses/DEMO202/Assignments/NN_homework/assignment-context.json"
+    }
+  ]
+}

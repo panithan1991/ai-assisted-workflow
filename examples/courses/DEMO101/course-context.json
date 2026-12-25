@@ -1,15 +1,13 @@
 {
   "schema_version": "1.0",
   "kind": "course",
-  "id": "dads5001",
+  "id": "DEMO101",
   "current_lesson": {
-    "topic": "MongoDB and dashboards",
+    "topic": "Statistical simulation",
     "source": "https://example.org/course/material"
   },
   "assignments": [],
-  "environment_ids": [
-    "mongodb-lab"
-  ],
+  "environment_ids": [],
   "next_actions": [
     "Replace this fictional example with the current confirmed lesson."
   ],

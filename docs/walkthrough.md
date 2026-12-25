@@ -48,6 +48,12 @@ A transition to `submitted` without submission evidence must be rejected. The de
 
 This does not send a file or verify a receipt with a submission website. A real task needs actual user-confirmed evidence before recording `submitted`.
 
+## 7. Reopen a submitted report
+
+The demo keeps the old receipt with version two, creates a third answer, and simulates a fresh review. It deliberately attaches the receipt from version two to a proposed submission of version three. The check rejects it. A reviewed revision can be ready while the previous edition remains the only one actually submitted in the simulation.
+
+See the [submission fields and migration guidance](data-contracts.md#submission-identity) and the [queue example](operating-guide.md) for the handoff to another session.
+
 ## Expected output
 
 ~~~text
@@ -59,6 +65,7 @@ DEMO ONLY: fictional files and simulated review; no real submission.
 5. EXPECTED REJECTION: artifact edited after review.
 6. EXPECTED REJECTION: ready does not mean submitted.
 7. PASS: simulated confirmation satisfies the contract; nothing was sent.
+8. EXPECTED REJECTION: the v2 receipt cannot mark reviewed v3 as submitted.
 DONE: temporary demo files removed; repository examples unchanged.
 ~~~
 

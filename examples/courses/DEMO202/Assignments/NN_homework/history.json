@@ -1,5 +1,6 @@
 {
   "schema_version": "1.0",
+  "fictional_example": true,
   "kind": "change_history",
   "events": [
     {

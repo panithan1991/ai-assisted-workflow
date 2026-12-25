@@ -1,6 +1,15 @@
 # AI-assisted Workflow
 
-A practical, file-based approach to working with AI across study, research, projects, and everyday tasks.
+Resume a task with the right instructions, the right file and a record of what has actually been checked.
+
+**Try it in a minute.** From a local copy with Python 3.10 or later, run `python -B tools/work_queue.py`. A fictional editor has removed a map from a walking guide. The revised guide passed review, but nobody has sent it. Open the [worked example](docs/operating-guide.md) to trace that decision from the queue back to the brief, the selected file and the review.
+
+| If you want to... | Start here |
+|---|---|
+| Resume work in another session | [Operating guide](docs/operating-guide.md) |
+| Adapt this to your own folders | [Assistant instructions](templates/AGENTS.example.md) and [adoption plan](docs/adoption-plan.md) |
+| See why an old receipt cannot certify a new edition | [Runnable walkthrough](docs/walkthrough.md) |
+| Share a safe example of a private process | [Publication checklist](docs/operating-guide.md#publish-a-reusable-example) |
 
 When you work on several topics with an AI assistant, it can be hard to find the latest requirements, identify the right file, or pick up where you left off. AI-assisted Workflow provides a way to organize that information so you and your assistant can resume work from readable files.
 
@@ -41,7 +50,7 @@ flowchart TD
     M --> I
 ```
 
-Choose checks that fit the work: inspect calculations, run relevant code tests, compare a report with its brief, or review the rendered document. If the requirements or selected file change, check the new version again. A previous review should not make a changed result appear ready.
+Choose checks that fit the work: inspect calculations, run relevant code tests, compare a report with its brief, or review the rendered document. If the requirements or selected file change, check the new version again. A previous review should not make a changed result appear ready. If you reopen submitted work, keep the prior receipt with that version. Confirm any new submission separately.
 
 After an important deliverable, the user may choose **Works as intended**, **Needs some changes**, or **Does not meet the goal**. Feedback is optional and separate from verification. Acceptance does not prove a submission occurred or authorize an upload, model run, or other external action.
 
@@ -81,6 +90,7 @@ cd ai-assisted-workflow
 Use **Python 3.10 or later**. From the repository root, run:
 
 ```sh
+python -B tools/work_queue.py
 python -B tools/check_blueprint.py
 python -B -m unittest discover -s tests -v
 python -B tools/demo_workflow.py
@@ -88,7 +98,8 @@ python -B tools/demo_workflow.py
 
 Use `python3` instead of `python` if that is how Python is installed on your system. These commands use the Python standard library; no additional packages, AI account, API key, or model download are required.
 
-- The checker validates example metadata, references, documentation links, and the repository's publication checks.
+- The read-only queue displays the last check and next action. It flags a stale handoff or changed file for review.
+- The checker validates example metadata, references, documentation links, the [public file list](public-files.txt) and several privacy rules. Manually inspect files before sharing.
 - The tests exercise workflow and feedback invariants, including stale verification and invalid state changes.
 - The demo creates fictional files in a temporary directory and replays a task from draft through revision, review, and a simulated submission confirmation. It does not submit anything or run a model.
 

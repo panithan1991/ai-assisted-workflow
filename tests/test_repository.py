@@ -60,6 +60,37 @@ class RepositoryTests(unittest.TestCase):
         self.assertTrue(any("private-key material" in error
                             for error in checker.public_package_files(self.root)[1]))
 
+    def test_private_markers_are_reported_without_values(self):
+        for example in ("person" + "@example.org", "C:" + "/Us" + "ers/sample/test",
+                        "file:" + "///" + "home%2Fsample/report", "https:" + "//drive.google.com/file/d/example",
+                        "demo:" + "//user:pass" + "@example.org"):
+            self.assertTrue(checker.privacy_markers(example), example)
+            self.assertNotIn(example, str(checker.privacy_markers(example)))
+        self.assertEqual(checker.privacy_markers("https://example.org/demo"), [])
+        self.assertEqual(checker.privacy_markers("actions/checkout@v7.0.1"), [])
+
+    def test_inventory_rejects_unlisted_text_and_missing_files(self):
+        manifest = self.file("public-files.txt", "public-files.txt\n")
+        self.assertEqual(checker.check_public_inventory(self.root, [manifest]), [])
+        note = self.file("notes.md", "Synthetic note")
+        self.assertTrue(checker.check_public_inventory(self.root, [manifest, note]))
+        manifest.write_text("notes.md\npublic-files.txt\n", encoding="utf-8")
+        self.assertTrue(checker.check_public_inventory(self.root, [manifest]))
+
+    def test_public_example_without_fictional_flag_fails(self):
+        import json
+        import shutil
+
+        for name in (ROOT / "public-files.txt").read_text(encoding="utf-8").splitlines():
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, target)
+        source = self.root / "examples/walkthrough/assignment.json"
+        data = json.loads(source.read_text(encoding="utf-8"))
+        del data["fictional_example"]
+        source.write_text(json.dumps(data), encoding="utf-8")
+        self.assertTrue(any("explicitly fictional" in e for e in checker.check_repository(self.root)))
+
     def test_repository_check_is_read_only(self):
         self.file("README.md", "# Example\n")
         before = {path.relative_to(self.root).as_posix(): path.read_bytes()

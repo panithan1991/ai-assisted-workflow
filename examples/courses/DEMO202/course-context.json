@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "kind": "course",
-  "id": "DADS6003",
+  "id": "DEMO202",
   "current_lesson": {
     "topic": "Introduction to PyTorch",
     "source": "https://example.org/course/material"
@@ -14,7 +14,7 @@
   ],
   "environment_ids": [
     "colab-classroom",
-    "dads6003-pytorch"
+    "demo202-pytorch"
   ],
   "project_ids": [
     "transaction-demo"

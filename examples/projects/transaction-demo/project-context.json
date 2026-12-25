@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "kind": "project",
   "project_id": "transaction-demo",
-  "course_id": "DADS6003",
+  "course_id": "DEMO202",
   "status": "awaiting_user_round_selection",
   "fictional_example": true,
   "local_only": true,

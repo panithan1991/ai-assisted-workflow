@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from check_blueprint import (ROOT, read_json, requirements_sha256, resolve_under,
-                             sha256, transition_errors, validate_assignment)
+                             sha256, submission_snapshot_sha256, transition_errors, validate_assignment)
 
 
 def simulate_review(doc: dict, root: Path, artifact_path: str) -> dict:
@@ -95,12 +95,32 @@ def run_demo() -> None:
         simulated = copy.deepcopy(ready_v2)
         simulated["submission"] = {
             "confirmed_by_user": True,
+            "snapshot_sha256": submission_snapshot_sha256(ready_v2),
             "submitted_at": "2026-01-01T12:00:00+00:00",
             "evidence": "SIMULATED receipt only; no external action occurred."
         }
         if transition_errors(simulated, "submitted", root):
             raise RuntimeError("Valid simulated transition was rejected")
         print("7. PASS: simulated confirmation satisfies the contract; nothing was sent.")
+
+        # Reopen the submitted example and prepare a genuinely different third copy.
+        simulated["status"] = "submitted"
+        if transition_errors(simulated, "in_progress", root):
+            raise RuntimeError("Expected to be able to reopen submitted work")
+        reopened = copy.deepcopy(simulated)
+        reopened["status"] = "in_progress"
+        old_receipt = reopened["submission"]
+        reopened["submission"] = None
+        reopened["artifact_revision"] += 1
+        reopened["artifacts"] = []
+        reopened["verification"] = {"passed": False, "evidence": []}
+        resolve_under(root, "answer-v3.txt").write_bytes(original + b"Revised method.\n")
+        ready_v3 = simulate_review(reopened, root, "answer-v3.txt")
+        reused = dict(ready_v3, submission=old_receipt)
+        errors = transition_errors(reused, "submitted", root)
+        if "Submission evidence does not match the current task and files" not in errors:
+            raise RuntimeError("Receipt from v2 incorrectly applied to v3")
+        print("8. EXPECTED REJECTION: the v2 receipt cannot mark reviewed v3 as submitted.")
     print("DONE: temporary demo files removed; repository examples unchanged.")
 
 

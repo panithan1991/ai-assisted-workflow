@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "kind": "review",
+  "artifact_sha256": "754823496b5a013652cefda9bcb9eb9d2b57dcfeb2b88047ed467feeb8d0a151",
+  "fictional_example": true,
+  "checks": [
+    "Meeting point, route length and stop condition agree with the brief.",
+    "One paragraph. No map."
+  ],
+  "requirements_revision": 2,
+  "artifact_revision": 2,
+  "requirements_sha256": "420d47c5bdc3d44429c511fdf125c39c6b710df23c48917fd45756b777aab9d0",
+  "passed": true
+}

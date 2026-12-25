@@ -45,6 +45,24 @@ These arrows describe a workflow, not an installed integration. They do not impl
 
 The context loader, task controller, and execution router are initially documented responsibilities carried out by the user and assistant. This repository does not provide a daemon or an agent orchestration service.
 
+## A working view across projects
+
+The [operating guide](operating-guide.md) demonstrates the following flow. Project records own facts. The queue and optional shared knowledge base each serve a different reader.
+
+~~~mermaid
+flowchart LR
+    I["Index"] --> T["Current task"]
+    S["Local brief"] --> T
+    T --> V["Selected files and evidence"]
+    T --> H["Handoff"]
+    E["Event log"] --> H
+    H --> Q["Read-only work queue"]
+    V --> Q
+    T --> Q
+    T -. "Reusable lessons" .-> N["Shared notes"]
+    T -. "Rewritten fictional example" .-> R["Isolated publication review"]
+~~~
+
 ## Load context by task
 
 ~~~mermaid

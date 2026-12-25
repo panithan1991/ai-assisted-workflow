@@ -1,0 +1,2 @@
+# Keep the byte-verified example files identical on all platforms.
+/examples/operations/field-guide/*.md text eol=lf

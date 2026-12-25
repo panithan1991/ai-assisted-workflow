@@ -47,7 +47,7 @@ stateDiagram-v2
 4. **Verify.** Check relevant calculations, execution results, and document layout. Record JSON evidence bound to current requirements, revisions, and selected file hashes.
 5. **Select output.** Identify deliverable files and their checksums; retain the editable sources.
 6. **Deliver and invite feedback.** State what was checked and any material limits. For important work, offer optional feedback once for this version. Feedback does not establish technical validity; see the [feedback loop](feedback-loop.md).
-7. **Record actual submission.** Use `submitted` only after user confirmation with evidence, such as a receipt. A PDF or an acceptance response is insufficient.
+7. **Record actual submission.** Capture the user-confirmed receipt, time and [submission snapshot](data-contracts.md#submission-identity). Keep a prior receipt in history if the work reopens. A PDF or an acceptance response is insufficient.
 
 ## When requirements change
 

@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "kind": "event_log",
+  "fictional_example": true,
+  "course_id": "DEMO404",
+  "task_id": "willow-loop",
+  "events": [
+    {
+      "action": "brief received",
+      "observation": "The first request included a map.",
+      "evidence": "brief.md"
+    },
+    {
+      "action": "scope changed",
+      "observation": "The editor removed the map for this edition.",
+      "evidence": "brief.md"
+    },
+    {
+      "action": "reviewed",
+      "observation": "The reviewer compared the second draft to the amended brief.",
+      "evidence": "review.json"
+    }
+  ]
+}
